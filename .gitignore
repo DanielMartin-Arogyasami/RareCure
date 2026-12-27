@@ -76,3 +76,6 @@ docker-compose.override.yml
 
 # --- Cursor ---
 .cursor/
+
+# Generated Hugging Face Space
+web/dist/
