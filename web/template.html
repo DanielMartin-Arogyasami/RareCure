@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RareCure · Treatment ranking explorer</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#152f3c;--muted:#516879;--line:#dbe5e9;--green:#00786d;--blue:#4862ac}
+body{margin:0;background:#f3f7f8;color:var(--ink);font:15px/1.5 "Segoe UI",Arial,sans-serif}
+header{background:white;border-bottom:1px solid var(--line)}
+nav,main{width:min(1120px,92%);margin:auto}
+nav,.brand,.between,button,.label{display:flex;align-items:center;gap:10px}
+nav,.between{justify-content:space-between}
+nav{height:68px}
+.brand{font-size:23px;font-weight:750;letter-spacing:-1px}
+a{color:var(--green);font-weight:600;text-underline-offset:4px}
+main{padding:34px 0}
+small,.tag,.label{font-size:12px;font-weight:650;letter-spacing:1.1px;text-transform:uppercase}
+small{color:var(--green)}
+.tag{background:#e5f5f0;color:#00665c;padding:5px 10px;border-radius:20px;letter-spacing:.5px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.2;letter-spacing:-1.4px;margin:6px 0 10px}
+h2{font-size:20px;letter-spacing:-.5px}
+p,footer,.label{color:var(--muted)}
+.layout{display:grid;grid-template-columns:320px 1fr;gap:22px;margin:26px 0 18px;align-items:start}
+section,aside{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 6px #142d3b04;min-width:0}
+aside,.heading,.method{padding:22px}
+select,button{font:inherit;font-weight:600;border:1px solid #bbccd2;border-radius:8px;background:white;padding:10px;color:var(--ink);cursor:pointer}
+select{width:100%;margin:7px 0 12px}
+select:hover,button:hover{border-color:var(--green);background:#f6fbfa}
+button{font-size:13px;white-space:nowrap;color:var(--green)}
+:focus-visible{outline:3px solid #3185ba;outline-offset:3px}
+.note{background:#edf6f5;padding:14px;border-radius:10px;color:#205e59;font-size:14px}
+.note p{color:inherit;margin-top:5px}
+hr{border:0;border-top:1px solid var(--line);margin:21px 0}
+.weight{font-size:14px;margin-top:9px}
+.track{height:7px;background:#e8eff1;border-radius:8px;overflow:hidden}
+.fill{height:100%;background:var(--green);border-radius:inherit}
+.weight .track{height:5px;margin-top:5px}
+.heading p{font-size:14px;margin-top:4px}
+.columns,.row{display:grid;grid-template-columns:65px minmax(115px,1fr) 86px minmax(140px,1fr) 12px;align-items:center;gap:12px;padding:0 22px}
+.columns{background:#f5f8fa;border-block:1px solid var(--line);height:40px}
+.row{min-height:60px;cursor:pointer;list-style:none}
+.row::-webkit-details-marker{display:none}
+.row:hover,details[open] .row{background:#f6fbfa}
+details{border-bottom:1px solid var(--line)}
+.tier{font-size:13px;font-weight:600;color:var(--muted)}
+.kind{color:var(--green);font-size:13px;font-weight:600}
+.kind:before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;background:currentColor;border-radius:50%}
+.trial .kind{color:var(--blue)}
+.trial .fill{background:var(--blue)}
+.score{display:flex;align-items:center;gap:14px;font-variant-numeric:tabular-nums;font-weight:600}
+.score .track{flex:1}
+.row:after{content:"+";color:var(--muted);font-size:19px}
+details[open] .row:after{content:"−"}
+.breakdown{display:flex;flex-wrap:wrap;gap:12px 20px;padding:12px 22px 18px;background:#f6fbfa;font-size:13px;color:var(--muted)}
+.breakdown b{display:block;color:var(--ink);font-size:15px}
+.method,footer{font-size:14px}
+.method p{margin-top:6px}
+footer{display:flex;align-items:start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+@media(max-width:950px){.layout{grid-template-columns:270px 1fr;gap:14px}.columns,.row{grid-template-columns:46px 1fr 62px 1fr 10px;gap:6px;padding:0 14px}}
+@media(max-width:780px){.layout{display:block}aside{margin-bottom:14px}main{padding:20px 0}.heading,aside,.method{padding:16px}}
+@media(max-width:500px){.columns,.row{grid-template-columns:35px 1fr 44px 66px 10px;font-size:13px;gap:5px;padding:0 10px}.columns{font-size:10px}.score{flex-direction:column-reverse;align-items:stretch;gap:3px;text-align:right}.score .track{flex:auto}.kind:before{display:none}.heading{align-items:start;flex-wrap:wrap}.brand{font-size:20px}.tag{font-size:10px}}
+</style>
+</head>
+<body>
+<header><nav>
+  <div class="brand">
+    <svg width="34" height="38" viewBox="0 0 34 38" aria-hidden="true" fill="none" stroke-width="3" stroke-linecap="round">
+      <path stroke="#00786d" d="M6 3C6 20 28 18 28 35M6 35C6 18 28 20 28 3"/>
+      <path stroke="#152f3c" d="M12 6h10M15 12h4M12 32h10M15 26h4"/>
+    </svg>RareCure
+  </div>
+  <span class="tag">Research demo</span>
+</nav></header>
+<main>
+  <small>Scoring module &nbsp; / &nbsp; Synthetic cases</small>
+  <h1>Treatment ranking explorer</h1>
+  <p>See how treatment history, location and scoring priorities change the order of fictional drugs and trials.</p>
+  <div class="layout">
+    <aside>
+      <label class="label" for="scenario">Synthetic case</label>
+      <select id="scenario"></select>
+      <div class="note"><strong id="profile"></strong><p id="note"></p></div>
+      <hr>
+      <label class="label" for="priority">Scoring priority</label>
+      <select id="priority"></select>
+      <div id="weights"></div>
+    </aside>
+    <section aria-label="Scored options">
+      <div class="heading between">
+        <div><h2>Ranked options</h2><p id="count" aria-live="polite"></p></div>
+        <button id="download">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 1v9M4 6l4 4 4-4M2 10v4h12v-4"/></svg>
+          Export JSON
+        </button>
+      </div>
+      <div class="columns label"><span>Tier</span><span>Option</span><span>Type</span><span>Score</span></div>
+      <div id="results"></div>
+      <div class="method">
+        <strong>How to read these scores</strong>
+        <p>Options are grouped by evidence tier, then sorted by score within each tier. Expand a row to see its five inputs. RareCure multiplies their weighted sum by 1 plus the novelty bonus and caps the result at 1.</p>
+        <p>These scores are illustrative, not probabilities of benefit. All matches and tiers are fictional. No live searches or AI calls run here.</p>
+      </div>
+    </section>
+  </div>
+  <footer><span><strong>Research use only.</strong> Do not use this demo for clinical decisions.</span>
+  <a href="https://github.com/DanielMartin-Arogyasami/RareCure" target="_blank" rel="noopener">RareCure on GitHub ↗</a></footer>
+</main>
+<script>
+const data = __DEMO_DATA__;
+const dimensions = [
+  ["Evidence", "evidence_strength", "evidence_score"],
+  ["Access", "access_feasibility", "access_score"],
+  ["Response", "expected_response", "response_score"],
+  ["Safety", "safety_profile", "safety_score"],
+  ["Cost", "cost", "cost_score"]
+];
+const el = id => document.getElementById(id);
+const scenario = el("scenario"), priority = el("priority");
+data.cases.forEach((c,i) => scenario.add(new Option(c.title,i)));
+Object.keys(data.presets).forEach(name => priority.add(new Option(name,name)));
+function selection() {
+  const c = data.cases[scenario.value];
+  return {disclaimer:"Fictional research demo only. No clinical use.", scenario:c.title,
+    geography:c.country, note:c.note, preset:priority.value, weights:data.presets[priority.value],
+    scores:c.options[priority.value]};
+}
+function bar(value) {
+  return '<div class="track"><div class="fill" style="width:'+value*100+'%"></div></div>';
+}
+function row(s) {
+  const trial = s.treatment_type === "trial";
+  return `<details class="${s.treatment_type}"><summary class="row">
+    <span class="tier">T${s.evidence_tier}</span><strong>${s.treatment_name}</strong>
+    <span class="kind">${trial ? "Trial" : "Drug"}</span>
+    <span class="score">${bar(s.composite_score)}${s.composite_score.toFixed(4)}</span>
+    </summary><div class="breakdown">
+    ${dimensions.map(([label,,field]) => '<span>'+label+'<b>'+s[field].toFixed(2)+'</b></span>').join("")}
+    <span>Novelty bonus<b>+${Math.round(100*s.novelty_bonus)}%</b></span></div></details>`;
+}
+function render() {
+  const {geography,note,weights,scores,preset} = selection();
+  el("profile").textContent = "Sarcoma · " + geography;
+  el("note").textContent = note;
+  el("weights").innerHTML = dimensions.map(([label,key]) =>
+    `<div class="weight"><div class="between">${label}<b>${Math.round(100*weights[key])}%</b></div>${bar(weights[key])}</div>`).join("");
+  el("count").textContent = scores.length + " options · " + preset + " weights";
+  el("results").innerHTML = scores.map(row).join("");
+}
+scenario.onchange = priority.onchange = render;
+el("download").onclick = () => {
+  const blob = new Blob([JSON.stringify(selection(),null,2)], {type:"application/json"});
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "rarecure-synthetic-case.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+render();
+</script>
+</body>
+</html>

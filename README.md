@@ -163,6 +163,36 @@ The palbociclib peak is consistent with the high prevalence of CDK4 amplificatio
 
 ## 🚀 Quick Start
 
+### Preview the Hugging Face demo
+
+Run these commands from the repository root with Python 3.12 or later.
+
+```sh
+python -m pip install -r web/requirements.txt
+python -m web.build
+```
+
+Open `web/dist/index.html` in your browser. The demo compares three fictional
+cases and four weight presets using scores computed at build time by
+`rarecure/scoring.py`. It runs offline without patient uploads, API calls or
+LLM inference. The full research pipeline is separate.
+
+To create the private static Space `Arogyasami/RareCure`, sign in with a
+Hugging Face write token and run the deployment command. For a fork, add
+`--owner YOUR_USERNAME` to both creation and update commands. The deployment
+stops if the signed-in username differs from the expected owner.
+
+```sh
+hf auth login
+python -m web.build --create
+```
+
+For later releases, run `python -m web.build --update`. Both commands rebuild
+the demo and upload only the generated HTML, Space README and MIT license.
+Creation stops if the Space already exists. Updates require a private static Space.
+
+### Run the research pipeline
+
 The fastest way to try RareCure end-to-end on the bundled synthetic sample:
 
 ```bash
