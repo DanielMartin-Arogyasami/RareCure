@@ -3,7 +3,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from web.build import FILES, build, build_data, deploy
+from web.build import FILES, build, build_data, deploy, research_config
 
 
 def test_deployment_checks_account_before_writing():
@@ -24,14 +24,27 @@ def test_deployment_checks_account_before_writing():
         assert api.upload_folder.call_args.kwargs["allow_patterns"] == FILES
 
 
-def test_only_demo_files_are_built(tmp_path):
+def test_only_space_files_are_built(tmp_path):
     build(tmp_path)
     assert set(FILES) == {p.name for p in tmp_path.iterdir()} == {
         "index.html", "LICENSE", "README.md",
     }
     page = (tmp_path / "index.html").read_text(encoding="utf-8")
-    for excluded in ("__DEMO_DATA__", "TCGA-", "action_item", "patient_id"):
+    for excluded in ("__DEMO_DATA__", "__RESEARCH_", "__WORKSPACE_", "TCGA-", "action_item", "patient_id"):
         assert excluded not in page
+    assert "searchTrials(" in page and "searchDrugs(" in page
+
+
+def test_live_scoring_table_matches_python_demo():
+    baseline = build_data()["cases"][0]
+    for preset, table in research_config()["scores"].items():
+        scores = {row["treatment_name"]: row["composite_score"]
+                  for row in baseline["options"][preset]}
+        assert table["typed"] == scores["Agent D"]
+        assert table["trial-other-local"] == scores["Study Orion"]
+        assert table["trial-3-other"] == scores["Study Lyra"]
+        assert table["typed"] > table["untyped"]
+        assert table["trial-3-local"] > table["trial-other-other"]
 
 
 def test_all_presets_and_rankings():

@@ -1,10 +1,10 @@
-"""Build a self-contained Space using the research scorer on fictional inputs."""
+"""Build the private browser research workspace and offline scoring demo."""
 import argparse
 import json
 import shutil
 from pathlib import Path
 
-from rarecure.config import SCORING
+from rarecure.config import CANCER_ONTOLOGY, CODING_VARIANT_TYPES, DRUG, SCORING, TRIAL
 from rarecure.models import (
     DrugMatch, PatientProfile, PriorTreatment, ScoringWeights, TrialMatch,
 )
@@ -81,11 +81,53 @@ def build_data():
     return {"cases": cases, "presets": presets}
 
 
+def research_config():
+    """Tabulate every discrete input used by score_trial and score_drug.
+
+    DGIdb interactions are always tier 4. With no prior mechanisms supplied,
+    drug scores vary only by the presence of an interaction type. Trial scores
+    depend on phase 3 and a country match. Never serialize the action text.
+    """
+    patient = example_cases()[0][2]
+    scores = {}
+    for name, values in PRESETS.items():
+        weights = ScoringWeights(**dict(zip(SCORING.WEIGHT_DIMENSIONS, values, strict=True)),
+                                 rationale="Research preset")
+        table = {}
+        for phase in ("3", "other"):
+            for local in (True, False):
+                trial = TrialMatch(
+                    nct_id="example", title="example", phase=phase, status="",
+                    conditions=[], interventions=[], eligibility_met=True, relevance_score=0,
+                    locations=[patient.geography] if local else [],
+                )
+                key = f"trial-{phase}-{'local' if local else 'other'}"
+                table[key] = score_trial(trial, weights, patient).composite_score
+        for mechanism in ("typed", None):
+            drug = DrugMatch(
+                drug_name="example", gene="example", mechanism_of_action=mechanism,
+                evidence_tier=4, evidence_score=DRUG.EVIDENCE_SCORES["tier_4"],
+                source_databases=["DGIdb"],
+            )
+            table[mechanism or "untyped"] = score_drug(drug, weights, patient).composite_score
+        scores[name] = table
+    return {
+        "scores": scores,
+        "conditions": [k.replace("_", " ") for k in CANCER_ONTOLOGY if k != "default"],
+        "coding": sorted(CODING_VARIANT_TYPES),
+        "statuses": TRIAL.STATUS_FILTER,
+    }
+
+
 def build(dest=DIST):
     dest.mkdir(parents=True, exist_ok=True)
     template = (WEB / "template.html").read_text(encoding="utf-8")
-    data = json.dumps(build_data()).replace("<", "\\u003c")
-    (dest / "index.html").write_text(template.replace("__DEMO_DATA__", data), encoding="utf-8")
+    for key, file in [("RESEARCH_HTML", "research.html"), ("RESEARCH_CSS", "research.css"),
+                      ("RESEARCH_JS", "research.js"), ("WORKSPACE_JS", "workspace.js")]:
+        template = template.replace(f"__{key}__", (WEB / file).read_text(encoding="utf-8"))
+    for key, data in [("DEMO_DATA", build_data()), ("RESEARCH_CONFIG", research_config())]:
+        template = template.replace(f"__{key}__", json.dumps(data).replace("<", "\\u003c"))
+    (dest / "index.html").write_text(template, encoding="utf-8")
     shutil.copyfile(WEB / "README.md", dest / "README.md")
     shutil.copyfile(WEB.parent / "LICENSE", dest / "LICENSE")
 
@@ -107,7 +149,7 @@ def deploy(update=False, owner="Arogyasami"):
     else:
         api.create_repo(repo_id, repo_type="space", private=True, space_sdk="static")
     api.upload_folder(repo_id=repo_id, repo_type="space", folder_path=DIST,
-                      allow_patterns=FILES, commit_message="Deploy RareCure scoring demo")
+                      allow_patterns=FILES, commit_message="Deploy RareCure research workspace")
     print(f"https://huggingface.co/spaces/{repo_id}")
 
 

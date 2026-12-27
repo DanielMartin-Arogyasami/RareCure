@@ -8,13 +8,18 @@ app_file: index.html
 license: mit
 ---
 
-# RareCure · Treatment ranking explorer
+# RareCure · Research workspace
 
-Explore how prior treatment, geography and scoring weights affect the
-[RareCure](https://github.com/DanielMartin-Arogyasami/RareCure) research
-prototype. All cases, matches and evidence assignments are fictional.
+Use **Example** to load synthetic criteria, then **Search public databases**
+to explore ClinicalTrials.gov studies and DGIdb drug–gene associations.
+Open **Offline demo** to compare fictional cases without making requests.
 
-The page displays scores generated offline by the Python scoring module.
-It does not run variant analysis, query medical databases or use an LLM.
-Scores are illustrative and have no clinical interpretation. This demo is
-for research and education only. Do not use it for medical decisions.
+Use only synthetic or public research data. The browser sends the tumor type
+to ClinicalTrials.gov and selected symbols to DGIdb. Local MAF import reads
+coding genes from a single sample. Files, age, sex, country and exclusions
+stay local. JSON exports include filters and all loaded matches.
+
+Scores use [RareCure](https://github.com/DanielMartin-Arogyasami/RareCure)
+presets computed at build time. The browser does not use an LLM, infer
+variant sensitivity or establish trial eligibility. Research use only.
+Do not use these results for medical decisions.
