@@ -42,6 +42,21 @@ fieldset{border:0;min-width:0;margin:0;padding:0}
 .metadata{margin:6px 0}
 #records details,.method{border-bottom:0}
 #records details p{font-size:14px;margin-top:5px}
+.csvField{font-size:14px;margin-top:7px}
+.csvField strong{color:var(--ink)}
+#records button{margin-top:12px}
+#records button[aria-pressed=true]{background:#e6f5f2}
+#comparison{margin:0 18px 16px;background:#f1f8f7;padding:12px;border-radius:10px}
+#comparisonTable{overflow-x:auto;margin-top:10px;font-size:14px}
+#comparisonTable table{width:100%;border-collapse:collapse}
+#comparisonTable th,#comparisonTable td{text-align:left;vertical-align:top;border-top:1px solid var(--line);padding:8px}
+#comparisonTable td{min-width:145px;overflow-wrap:anywhere}
+#tools .pair:has(#preset[hidden]):has(#trialStatus[hidden]){grid-template-columns:1fr}
+@media print{
+  #records button,#clearComparison,#workspace:has(#comparisonTable table) #records{display:none}
+  #comparisonTable{overflow:visible;font-size:11px}
+  #comparisonTable td{min-width:0}
+}
 #panel .method{border-top:1px solid var(--line)}
 #more{margin-bottom:15px}
 @media(max-width:900px){#workspace .layout{grid-template-columns:300px 1fr}#tools,#records article,#status:not(:empty){padding:12px 15px}#sourceNote{padding:5px 15px 10px}}

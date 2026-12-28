@@ -3,6 +3,7 @@
   const fileInput = el("maf");
   const geneInput = el("genes");
   const choices = el("geneChoices");
+  const selectedTrials = new Map();
   let importSummary = "";
   const tabs = {trials:"Trials", drugs:"Interactions"};
   let result, pending, nextToken, tab = "trials", limit = 10, fileVersion = 0;
@@ -28,6 +29,14 @@
     pending?.abort();
     pending = null;
     result = null;
+    selectedTrials.clear();
+    el("comparisonTable").replaceChildren();
+    el("comparison").hidden = true;
+    el("trialStatus").replaceChildren();
+    el("trialStatus").hidden = true;
+    el("criteria").hidden = el("liveTabs").hidden = el("preset").hidden = el("method").hidden = false;
+    el("panelTitle").textContent = "Search results";
+    el("clear").textContent = "Clear search";
     nextToken = null;
     el("nextPage").disabled = false;
     el("pageMessage").textContent = "";
@@ -43,7 +52,7 @@
     resetResults();
     fileVersion++;
     form.reset();
-    el("import").open = false;
+    el("import").open = true;
     clearImport();
     el("preset").selectedIndex = 0;
   }
@@ -92,15 +101,28 @@
   fileInput.onchange = async () => {
     const version = ++fileVersion;
     const file = fileInput.files[0];
+    if (!file) return;
+    resetResults();
     geneInput.value = "";
     clearImport();
-    if (!file) return;
+    el("inputs").disabled = true;
     try {
       if (file.size > 5000000) throw Error("Use a file up to 5 MB.");
       if (!/\.(csv|maf|tsv|txt)$/i.test(file.name)) throw Error("Choose a CSV, MAF, TSV or TXT file.");
       const text = await file.text();
       if (version !== fileVersion) return;
-      const {symbols,codingOnly} = readGeneFile(text, config.coding, /\.csv$/i.test(file.name));
+      const parsed = readWorkspaceFile(text, config, /\.csv$/i.test(file.name));
+      if (parsed.kind === "trials") {
+        showImportedTrials(parsed.trials);
+        return;
+      }
+      if (parsed.kind === "profile") {
+        for (const [field, value] of Object.entries(parsed.profile)) el(field).value = value;
+        fileMessage("Profile loaded. Review the fields below before searching.");
+        status("Synthetic profile preview · No search has been sent.");
+        return;
+      }
+      const {symbols,codingOnly} = parsed;
       importSummary = symbols.length + (codingOnly ? " coding genes." : " symbols. No variant filter.") +
         (symbols.length > MAX_GENE_CHOICES ? " Showing the first " + MAX_GENE_CHOICES + "." : "");
       for (const symbol of symbols.slice(0, MAX_GENE_CHOICES)) {
@@ -111,7 +133,12 @@
       }
       syncChoices();
     } catch (err) { if (version === fileVersion) fileMessage(err.message, true); }
-    finally { if (version === fileVersion) fileInput.value = ""; }
+    finally {
+      if (version === fileVersion) {
+        el("inputs").disabled = false;
+        fileInput.value = "";
+      }
+    }
   };
 
   function profile() {
@@ -125,6 +152,7 @@
 
   form.onsubmit = async event => {
     event.preventDefault();
+    if (result?.imported || el("inputs").disabled) return;
     resetResults();
     let p;
     try { p = profile(); } catch (err) { status(err.message, true); return; }
@@ -199,7 +227,7 @@
     draw();
   }
   for (const key of Object.keys(tabs)) el(key+"Tab").onclick = () => chooseTab(key);
-  el("filter").oninput = el("preset").onchange = () => { limit = 10; draw(); };
+  el("filter").oninput = el("preset").onchange = el("trialStatus").onchange = () => { limit = 10; draw(); };
   el("more").onclick = () => { limit += 20; draw(); };
 
   function append(parent, tag, text, className = "") {
@@ -209,16 +237,104 @@
     parent.append(node);
     return node;
   }
+  const trialFields = [
+    ["Study title","name"], ["Status","status"], ["Study type","type"], ["Phase","phases"],
+    ["Conditions","conditions"], ["Interventions","interventions"], ["Sponsor","sponsor"],
+    ["Collaborators","collaborators"], ["Locations","locations"], ["Last update","updated"]
+  ];
+  function fieldText(row, key) {
+    const value = row[key];
+    return Array.isArray(value) ? value.join(" · ") : value;
+  }
+  function showImportedTrials(trials) {
+    result = {imported:true, trials};
+    el("panelTitle").textContent = "Imported trials";
+    el("clear").textContent = "Close file and return to search";
+    el("criteria").hidden = el("liveTabs").hidden = el("preset").hidden = true;
+    el("start").hidden = el("method").hidden = true;
+    el("export").disabled = el("print").disabled = el("output").hidden = false;
+    const statuses = [...new Set(trials.map(t => t.status).filter(Boolean))].sort();
+    el("trialStatus").replaceChildren(new Option("All statuses",""));
+    for (const s of statuses) el("trialStatus").add(new Option(s.replaceAll("_"," "),s));
+    el("trialStatus").hidden = statuses.length < 2;
+    fileMessage("ClinicalTrials.gov CSV · " + trials.length + (trials.length === 1 ? " study" : " studies") + " opened locally.");
+    status("CSV snapshot · No live lookup or scoring. Open a study title to verify its current registry record.");
+    draw();
+    if (matchMedia("(max-width:780px)").matches) el("panel").scrollIntoView();
+  }
+  function filteredTrials() {
+    const term = el("filter").value.trim().toLowerCase();
+    const state = el("trialStatus").value;
+    return result.trials.filter(row => (!state || row.status === state) &&
+      (!term || row.id.toLowerCase().includes(term) ||
+        trialFields.some(([,key]) => fieldText(row,key).toLowerCase().replaceAll("_"," ").includes(term.replaceAll("_"," ")))));
+  }
+  function drawComparison() {
+    const rows = [...selectedTrials.values()];
+    el("comparison").hidden = !rows.length;
+    el("comparisonTitle").textContent = rows.length + " of 3 selected";
+    const container = el("comparisonTable");
+    container.replaceChildren();
+    if (rows.length < 2) {
+      append(container,"p","Choose another trial to compare. Selections persist across filters.");
+      return;
+    }
+    const table = append(container,"table","");
+    const head = table.createTHead().insertRow();
+    append(head,"th","Study");
+    for (const row of rows) append(head,"th",row.id).scope = "col";
+    const body = table.createTBody();
+    for (const [label,key] of trialFields) {
+      if (!rows.some(row => fieldText(row,key))) continue;
+      const line = body.insertRow();
+      append(line,"th",label).scope = "row";
+      for (const row of rows) append(line,"td",fieldText(row,key) || "Unlisted");
+    }
+  }
+  el("clearComparison").onclick = () => { selectedTrials.clear(); draw(); };
+  function importedCard(card, row) {
+    append(card,"p",[row.id, row.status.replaceAll("_"," "),row.type,row.phases.join(" / ")].filter(Boolean).join(" · "),"metadata");
+    for (const [label,key] of trialFields.slice(4)) {
+      const value = fieldText(row,key);
+      if (!value) continue;
+      const line = append(card,"p","","csvField");
+      append(line,"strong",label + " · ");
+      line.append(value);
+    }
+    if (result.trials.length > 1) {
+      const selected = selectedTrials.has(row.id);
+      const button = append(card,"button",selected ? "Remove from comparison" : "Compare");
+      button.setAttribute("aria-pressed", selected);
+      button.disabled = !selected && selectedTrials.size >= 3;
+      button.onclick = () => {
+        if (selected) selectedTrials.delete(row.id);
+        else selectedTrials.set(row.id,row);
+        draw();
+      };
+    }
+  }
+  function drawImported() {
+    const rows = filteredTrials();
+    el("sourceNote").textContent = "Showing " + Math.min(limit,rows.length) + " of " + rows.length +
+      " matching studies. JSON includes " + (selectedTrials.size ? "selected studies only." : "all matching studies.");
+    drawComparison();
+    el("records").replaceChildren();
+    rows.slice(0,limit).forEach(record);
+    if (!rows.length) append(el("records"),"article","No matching studies. Clear the filters to see the full file.");
+    el("more").hidden = rows.length <= limit;
+    el("export").disabled = !selectedTrials.size && !rows.length;
+  }
   function record(row) {
     const card = append(el("records"), "article", "");
     const top = append(card, "div", "", "between");
     const title = append(top, "h3", "");
     if (row.url) {
-      const link = append(title, "a", row.name + " ↗");
+      const link = append(title, "a", (row.name || row.id) + " ↗");
       link.href = row.url;
       link.target = "_blank";
       link.rel = "noreferrer";
     } else title.textContent = row.name;
+    if (result.imported) return importedCard(card, row);
     append(top, "span", "T" + row.tier + " · " + row.score.toFixed(4), "tag");
     if (row.id) {
       append(card, "p", [row.id, row.status?.replaceAll("_"," "), row.phases.join(" / "),
@@ -241,6 +357,7 @@
   }
   function draw() {
     if (!result) return;
+    if (result.imported) return drawImported();
     el("nextPage").hidden = !nextToken || tab !== "trials";
     el("pageMessage").hidden = tab !== "trials";
     for (const [key,label] of Object.entries(tabs)) {
@@ -266,13 +383,16 @@
   el("print").onclick = () => window.print();
   el("export").onclick = () => {
     const preset = el("preset").value;
-    const report = {...result, preset, weights:data.presets[preset], trials:ranked("trials"), drugs:ranked("drugs"),
+    const report = result.imported ? {
+      source:"Imported ClinicalTrials.gov CSV", disclaimer:"File snapshot only. No live lookup or eligibility assessment.",
+      trials:selectedTrials.size ? [...selectedTrials.values()] : filteredTrials()
+    } : {...result, preset, weights:data.presets[preset], trials:ranked("trials"), drugs:ranked("drugs"),
       sources:["ClinicalTrials.gov", ...(result.query.genes.length ? ["DGIdb"] : [])],
       moreTrialsAvailable:!!nextToken,
       disclaimer:"Research only. Includes loaded records after screening. No clinical or eligibility conclusion."};
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([JSON.stringify(report,null,2)], {type:"application/json"}));
-    link.download = "rarecure-research.json";
+    link.download = result.imported ? "rarecure-trials.json" : "rarecure-research.json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   };
