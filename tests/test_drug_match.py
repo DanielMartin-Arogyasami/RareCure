@@ -44,14 +44,17 @@ class TestTTLCache:
 
 
 class TestMatch:
-    @patch("rarecure.drug_match.asyncio.run")
-    def test_actionable(self, mock_run):
-        mock_run.return_value = [{"gene": "NTRK1", "drug_name": "LAROTRECTINIB",
+    @patch("rarecure.drug_match.query_oncokb", return_value=[])
+    @patch("rarecure.drug_match._fetch_all_drugs_async")
+    def test_actionable(self, mock_fetch, mock_oncokb):
+        mock_fetch.return_value = [{"gene": "NTRK1", "drug_name": "LAROTRECTINIB",
                                    "interaction_types": ["inhibitor"], "source_db": "DGIdb"}]
         r = match_drugs(
             [AnnotatedVariant(gene="NTRK1", variant_classification="Missense_Mutation", tier=VariantTier.KNOWN_ACTIONABLE)],
             "sarcoma", "T1")
         assert r.total_matches > 0
+        mock_fetch.assert_awaited_once_with(["NTRK1"])
+        mock_oncokb.assert_called_once()
     def test_passenger(self):
         r = match_drugs(
             [AnnotatedVariant(gene="TTN", variant_classification="Missense_Mutation", tier=VariantTier.LIKELY_PASSENGER)],

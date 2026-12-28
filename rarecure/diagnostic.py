@@ -22,6 +22,7 @@ _ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(_ROOT / ".env")
 
 from rarecure.config import DATA_DIR, RESULTS_DIR, ROOT_DIR
+from rarecure.drug_match import _dgidb_fetch_async
 
 PID_COL_CANDIDATES = [
     "submitter_id", "case_submitter_id", "bcr_patient_barcode", "case_id",
@@ -142,8 +143,8 @@ async def run_api_diagnostics() -> None:
                 print(f"[FAIL] ONCOKB: {e}")
 
         try:
-            r = await client.get("https://dgidb.org/api/v2/interactions.json?genes=TP53")
-            print("[ OK ] DGIDB" if r.status_code == 200 else f"[FAIL] DGIDB: {r.status_code}")
+            interactions = await _dgidb_fetch_async(client, ["NTRK1"])
+            print("[ OK ] DGIDB" if interactions else "[FAIL] DGIDB: no interactions returned")
         except Exception as e:
             print(f"[FAIL] DGIDB: {e}")
 

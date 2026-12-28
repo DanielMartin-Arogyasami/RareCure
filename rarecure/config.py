@@ -31,7 +31,7 @@ LOCAL_LLAMA_MODEL = "meta-llama/Llama-3.1-70B-Instruct"
 
 @dataclass(frozen=True)
 class APIEndpoints:
-    DGIDB: str = "https://dgidb.org/api/v2"
+    DGIDB: str = "https://dgidb.org/api/graphql"
     CIVIC: str = "https://civicdb.org/api/graphql"
     ONCOKB: str = "https://www.oncokb.org/api/v1"
     CHEMBL: str = "https://www.ebi.ac.uk/chembl/api/data"

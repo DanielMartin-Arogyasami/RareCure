@@ -12,9 +12,10 @@
           <label for="genes">Gene symbols <span>· optional</span></label>
           <input id="genes" placeholder="KIT, PDGFRA" maxlength="260" spellcheck="false">
           <details id="import">
-            <summary>Import genes from a MAF</summary>
-            <p>Single sample, tab-separated, up to 5 MB. Select coding genes locally, then review the search field.</p>
-            <input type="file" id="maf" accept=".maf,.tsv,.txt" aria-label="Local MAF file">
+            <summary>Import genes from CSV or MAF</summary>
+            <p>One sample, up to 5 MB. Use a CSV with a Gene or Hugo_Symbol column, or a tab-separated MAF, TSV or TXT file. Choose genes below before searching.</p>
+            <p><a download="synthetic-genes.csv" href="data:text/csv;charset=utf-8,__SAMPLE_CSV__">Download example CSV</a></p>
+            <input type="file" id="maf" accept=".csv,.maf,.tsv,.txt" aria-label="Local CSV, MAF, TSV or TXT file">
             <div id="fileStatus" role="status"></div>
             <div id="geneChoices"></div>
           </details>
@@ -63,7 +64,7 @@
       <details class="method">
         <summary>Sources, scoring and limits</summary>
         <p>ClinicalTrials.gov returns recruiting or upcoming studies for the condition in batches of 100. Age and sex filters use structured registry fields when present. Missing fields stay in the results. Country affects rank. Gene mentions come from titles and interventions only.</p>
-        <p>DGIdb interactions are gene-level associations across diseases. They do not establish variant sensitivity or benefit. MAF import uses coding classifications only. Exclusions match complete drug names, ignoring case.</p>
+        <p>DGIdb interactions are gene-level associations across diseases. They do not establish variant sensitivity or benefit. Import filters coding rows when Variant_Classification is present. A CSV without this column supplies gene symbols only. Exclusions match complete drug names, ignoring case.</p>
         <p>RareCure assigns trials to tier 3 and DGIdb associations to tier 4. The Python scorer supplies preset scores by phase 3 and country match for trials, or presence of an interaction type for drugs. Ties sort alphabetically. Scores are heuristic and have no clinical interpretation.</p>
         <p id="weightsNote"></p>
         <p>Print captures visible results. JSON includes all loaded matches from both sources, regardless of the text filter.</p>

@@ -1,5 +1,9 @@
 (() => {
   const form = el("searchForm");
+  const fileInput = el("maf");
+  const geneInput = el("genes");
+  const choices = el("geneChoices");
+  let importSummary = "";
   const tabs = {trials:"Trials", drugs:"Interactions"};
   let result, pending, nextToken, tab = "trials", limit = 10, fileVersion = 0;
   for (const value of config.conditions) {
@@ -40,8 +44,7 @@
     fileVersion++;
     form.reset();
     el("import").open = false;
-    el("fileStatus").textContent = "";
-    el("geneChoices").replaceChildren();
+    clearImport();
     el("preset").selectedIndex = 0;
   }
   el("clear").onclick = clear;
@@ -60,48 +63,60 @@
     el("fileStatus").textContent = message;
     el("fileStatus").classList.toggle("error", error);
   }
-  function syncChoices() {
-    const selected = el("genes").value.toUpperCase().split(/[\s,;]+/);
-    for (const b of el("geneChoices").children) b.setAttribute("aria-pressed", selected.includes(b.textContent));
-  }
-  el("genes").oninput = syncChoices;
-  el("maf").onchange = async () => {
-    const version = ++fileVersion;
-    const file = el("maf").files[0];
-    el("genes").value = "";
-    el("geneChoices").replaceChildren();
+  function clearImport() {
+    importSummary = "";
+    choices.replaceChildren();
     fileMessage("");
+  }
+  function syncChoices() {
+    if (!importSummary) return;
+    try {
+      const selected = new Set(geneList(geneInput.value));
+      for (const b of choices.children) b.setAttribute("aria-pressed", selected.has(b.textContent));
+      const count = selected.size ? selected.size + " selected. Review before searching." : "Select up to " + MAX_GENES + ".";
+      fileMessage(importSummary + " " + count);
+    } catch (err) { fileMessage(err.message, true); }
+  }
+  geneInput.oninput = syncChoices;
+  choices.onclick = event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    try {
+      const genes = new Set(geneList(geneInput.value));
+      if (!genes.delete(button.textContent)) genes.add(button.textContent);
+      geneInput.value = geneList([...genes].join(",")).join(", ");
+      syncChoices();
+      resetResults();
+    } catch (err) { fileMessage(err.message, true); }
+  };
+  fileInput.onchange = async () => {
+    const version = ++fileVersion;
+    const file = fileInput.files[0];
+    geneInput.value = "";
+    clearImport();
     if (!file) return;
     try {
-      if (file.size > 5000000) throw Error("Use a file smaller than 5 MB.");
+      if (file.size > 5000000) throw Error("Use a file up to 5 MB.");
+      if (!/\.(csv|maf|tsv|txt)$/i.test(file.name)) throw Error("Choose a CSV, MAF, TSV or TXT file.");
       const text = await file.text();
       if (version !== fileVersion) return;
-      const symbols = readMaf(text, config.coding);
-      fileMessage(symbols.length + " coding genes. Select up to 12. Showing the first 100.");
-      for (const symbol of symbols.slice(0,100)) {
+      const {symbols,codingOnly} = readGeneFile(text, config.coding, /\.csv$/i.test(file.name));
+      importSummary = symbols.length + (codingOnly ? " coding genes." : " symbols. No variant filter.") +
+        (symbols.length > MAX_GENE_CHOICES ? " Showing the first " + MAX_GENE_CHOICES + "." : "");
+      for (const symbol of symbols.slice(0, MAX_GENE_CHOICES)) {
         const b = document.createElement("button");
         b.type = "button";
         b.textContent = symbol;
-        b.onclick = () => {
-          try {
-            const genes = new Set(geneList(el("genes").value));
-            if (!genes.delete(symbol)) genes.add(symbol);
-            el("genes").value = geneList([...genes].join(",")).join(", ");
-            fileMessage(genes.size + " selected. Review gene symbols before searching.");
-            syncChoices();
-            resetResults();
-          } catch (err) { fileMessage(err.message, true); }
-        };
-        el("geneChoices").append(b);
+        choices.append(b);
       }
       syncChoices();
     } catch (err) { if (version === fileVersion) fileMessage(err.message, true); }
-    finally { if (version === fileVersion) el("maf").value = ""; }
+    finally { if (version === fileVersion) fileInput.value = ""; }
   };
 
   function profile() {
     return {
-      condition:el("condition").value, genes:geneList(el("genes").value),
+      condition:el("condition").value, genes:geneList(geneInput.value),
       age:el("age").value ? Number(el("age").value) : null, sex:el("sex").value,
       country:el("country").value.trim(),
       excluded:el("prior").value.toLowerCase().split(",").map(s => s.trim()).filter(Boolean)
