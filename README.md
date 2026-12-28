@@ -46,6 +46,7 @@
 - [The Six Modules](#-the-six-modules)
 - [Comparison to Existing Tools](#-comparison-to-existing-tools)
 - [Results](#-results)
+- [Research workspace walkthrough](docs/research-workspace-walkthrough.md)
 - [Quick Start](#-quick-start)
 - [Installation](#-installation)
 - [Usage](#-usage)
@@ -164,6 +165,10 @@ The palbociclib peak is consistent with the high prevalence of CDK4 amplificatio
 ## 🚀 Quick Start
 
 ### Preview the Hugging Face research workspace
+
+**New to RareCure?** Follow the [illustrated walkthrough](docs/research-workspace-walkthrough.md)
+to run the offline demo, search public databases, import a synthetic MAF and export results.
+The hosted Space is private. You can run the same workspace locally without a Hugging Face account.
 
 Run these commands from the repository root with Python 3.12 or later.
 
