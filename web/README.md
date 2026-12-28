@@ -15,8 +15,10 @@ to explore ClinicalTrials.gov studies and DGIdb drug–gene associations.
 Open **Offline demo** to compare fictional cases without making requests.
 
 Use only synthetic or public research data. The browser sends the tumor type
-to ClinicalTrials.gov and selected symbols to DGIdb. Local MAF import reads
-coding genes from a single sample. Files, age, sex, country and exclusions
+to ClinicalTrials.gov and selected symbols to DGIdb. Open **Import genes from
+CSV or MAF** to download a sample CSV or select a single-sample file up to
+5 MB. A CSV can contain just a Gene column, one symbol per row. Review and
+select up to 12 symbols before searching. Files, age, sex, country and exclusions
 stay local. JSON exports include filters and all loaded matches.
 
 Scores use [RareCure](https://github.com/DanielMartin-Arogyasami/RareCure)

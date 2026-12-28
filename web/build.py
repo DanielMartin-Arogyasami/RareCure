@@ -3,6 +3,7 @@ import argparse
 import json
 import shutil
 from pathlib import Path
+from urllib.parse import quote
 
 from rarecure.config import CANCER_ONTOLOGY, CODING_VARIANT_TYPES, DRUG, SCORING, TRIAL
 from rarecure.models import (
@@ -127,6 +128,8 @@ def build(dest=DIST):
         template = template.replace(f"__{key}__", (WEB / file).read_text(encoding="utf-8"))
     for key, data in [("DEMO_DATA", build_data()), ("RESEARCH_CONFIG", research_config())]:
         template = template.replace(f"__{key}__", json.dumps(data).replace("<", "\\u003c"))
+    example = WEB.parent / "docs" / "examples" / "synthetic-genes.csv"
+    template = template.replace("__SAMPLE_CSV__", quote(example.read_text(encoding="utf-8")))
     (dest / "index.html").write_text(template, encoding="utf-8")
     shutil.copyfile(WEB / "README.md", dest / "README.md")
     shutil.copyfile(WEB.parent / "LICENSE", dest / "LICENSE")

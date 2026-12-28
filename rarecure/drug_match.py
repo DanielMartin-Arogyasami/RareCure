@@ -9,10 +9,8 @@ import asyncio
 import logging
 import threading
 import time
-from typing import Optional
 
 import httpx
-from tenacity import retry, stop_after_attempt, wait_exponential
 
 from rarecure.config import API, DRUG, API_SEMAPHORE_LIMIT, ONCOKB_API_KEY
 from rarecure.models import DrugMatch, DrugReport, EvidenceTier, AnnotatedVariant, VariantTier
@@ -87,25 +85,47 @@ def _oncokb_cache():
 # ---------------------------------------------------------------------------
 # [FIX 2] Async API fetchers with semaphore
 # ---------------------------------------------------------------------------
-_semaphore = asyncio.Semaphore(API_SEMAPHORE_LIMIT)
+_DGIDB_QUERY = """
+query($names: [String!]!) {
+  genes(names: $names) {
+    nodes {
+      name
+      interactions { drug { name } interactionTypes { type } }
+    }
+  }
+}
+"""
 
 
 async def _dgidb_fetch_async(client: httpx.AsyncClient, genes: list[str]) -> list[dict]:
-    """Fetch DGIdb interactions with semaphore rate limiting."""
-    async with _semaphore:
-        r = await client.get(
-            f"{API.DGIDB}/interactions.json",
-            params={"genes": ",".join(genes)},
-            timeout=30)
-        r.raise_for_status()
+    """Map DGIdb GraphQL nodes to the common drug-match format."""
+    if not genes:
+        return []
+    response = await client.post(
+        API.DGIDB, json={"query": _DGIDB_QUERY, "variables": {"names": genes}},
+        timeout=30,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    try:
+        nodes = payload["data"]["genes"]["nodes"]
+    except (KeyError, TypeError) as error:
+        raise ValueError("Incomplete DGIdb GraphQL response") from error
+    if payload.get("errors") or not isinstance(nodes, list):
+        raise ValueError("Incomplete DGIdb GraphQL response")
     out = []
-    for m in r.json().get("matchedTerms", []):
-        g = m.get("geneName", "")
-        for ix in m.get("interactions", []):
+    for node in nodes:
+        for ix in node.get("interactions") or []:
+            name = ((ix.get("drug") or {}).get("name") or "").strip()
+            if not name:
+                continue
             out.append({
-                "gene": g,
-                "drug_name": ix.get("drugName", "").strip(),
-                "interaction_types": ix.get("interactionTypes", []),
+                "gene": node["name"],
+                "drug_name": name,
+                "interaction_types": [
+                    item["type"] for item in ix.get("interactionTypes") or []
+                    if item and item.get("type")
+                ],
                 "source_db": "DGIdb"})
     return out
 
@@ -140,14 +160,13 @@ _CIVIC_LEVEL_MAP = {
 
 
 async def _civic_fetch_async(client: httpx.AsyncClient, gene: str) -> list[dict]:
-    """Fetch CIViC evidence via GraphQL with semaphore rate limiting."""
-    async with _semaphore:
-        r = await client.post(
-            API.CIVIC,
-            json={"query": _CIVIC_QUERY, "variables": {"gene": gene}},
-            headers={"Content-Type": "application/json"},
-            timeout=30)
-        r.raise_for_status()
+    """Fetch CIViC evidence via GraphQL."""
+    r = await client.post(
+        API.CIVIC,
+        json={"query": _CIVIC_QUERY, "variables": {"gene": gene}},
+        headers={"Content-Type": "application/json"},
+        timeout=30)
+    r.raise_for_status()
     data = r.json()
     gene_data = (data.get("data") or {}).get("gene")
     if not gene_data:
@@ -174,18 +193,21 @@ async def _fetch_all_drugs_async(genes: list[str]) -> list[dict]:
     async with httpx.AsyncClient(
         headers={"Accept": "application/json", "User-Agent": "RareCure/1.0"}
     ) as client:
-        tasks = []
-        # DGIdb: one batch call
-        tasks.append(_dgidb_fetch_async(client, genes))
-        # CIViC: concurrent per-gene (capped at 30)
-        for g in genes[:30]:
-            tasks.append(_civic_fetch_async(client, g))
+        # Each asyncio.run creates a new loop. Never share a bound semaphore across runs.
+        limit = asyncio.Semaphore(API_SEMAPHORE_LIMIT)
+
+        async def fetch(source, argument):
+            async with limit:
+                return await source(client, argument)
+
+        tasks = [fetch(_dgidb_fetch_async, genes)]
+        tasks.extend(fetch(_civic_fetch_async, g) for g in genes[:30])
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
     all_raw = []
     for r in results:
         if isinstance(r, Exception):
-            logger.exception(f"Async drug fetch failed: {r}")
+            logger.warning("Async drug fetch failed: %s", r)
         elif isinstance(r, list):
             all_raw.extend(r)
     return all_raw
@@ -201,8 +223,8 @@ def query_dgidb(genes: list[str]) -> list[dict]:
         result = asyncio.run(_dgidb_fetch_async_standalone(genes))
         _dgidb_cache.set(key, result)
         return result
-    except (httpx.RequestError, httpx.HTTPStatusError) as e:
-        logger.exception(f"DGIdb failed for {genes[:5]}")
+    except (httpx.HTTPError, ValueError):
+        logger.exception("DGIdb lookup failed")
         return []
 
 

@@ -167,7 +167,7 @@ The palbociclib peak is consistent with the high prevalence of CDK4 amplificatio
 ### Preview the Hugging Face research workspace
 
 **New to RareCure?** Follow the [illustrated walkthrough](docs/research-workspace-walkthrough.md)
-to run the offline demo, search public databases, import a synthetic MAF and export results.
+to run the offline demo, search public databases, import a synthetic CSV or MAF and export results.
 The hosted Space is private. You can run the same workspace locally without a Hugging Face account.
 
 Run these commands from the repository root with Python 3.12 or later.
@@ -182,9 +182,11 @@ Open `web/dist/index.html` in your browser. Select **Example** and then
 ClinicalTrials.gov and up to 12 selected gene symbols to DGIdb. Only use
 synthetic or public research data. The offline demo remains available.
 
-The optional local importer reads a single-sample, tab-separated MAF up to
-5 MB with `Hugo_Symbol` and `Variant_Classification`. Select coding genes
-before searching. The file stays local. Age and registry sex screen trials
+The optional local importer reads single-sample CSV, MAF, TSV and TXT files up to
+5 MB. Try the [example CSV](docs/examples/synthetic-genes.csv) or supply a
+`Gene` column with one symbol per row. Tab-separated files also require
+`Variant_Classification`. Review and select up to 12 symbols before searching.
+The file stays local. Age and registry sex screen trials
 where the fields are available. Country affects rank and exact prior drug
 names exclude interactions. Fetch additional trials in batches of 100.
 JSON exports contain filters and loaded matches, including records hidden
@@ -470,7 +472,7 @@ If you use RareCure or the deterministic-clamping design pattern in your work, p
 Contributions of every size are welcome — issues, doc fixes, new sarcoma subtypes for the ontology, integrations with additional databases, ablation experiments, or wholly new modules.
 
 1. Fork the repo and create a branch from `main`
-2. Run the test suite: `pytest -q`
+2. Run `python -m pytest -q` and `node --test tests/research.test.js`. For offline Python tests, use `python -m pytest -q -m "not integration"` to exclude the live DGIdb check.
 3. Format with `black .` and lint with `ruff check .`
 4. Open a PR describing what changed and *why* — link to issues where relevant
 5. For methodological changes (ontology, clamping bounds, scoring), please include a short rationale and any validation artifacts

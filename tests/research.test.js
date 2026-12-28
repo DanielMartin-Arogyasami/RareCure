@@ -11,10 +11,42 @@ test("single-sample MAF extracts unique coding genes and rejects mixed samples",
   const header = "#example\nHugo_Symbol\tVariant_Classification\tTumor_Sample_Barcode\n";
   const rows = "KIT\tMissense_Mutation\tPRIVATE\nKIT\tSilent\tPRIVATE\n";
   const types = ["Missense_Mutation"];
-  assert.equal(ctx.readMaf(header + rows, types).join(), "KIT");
-  assert.throws(() => ctx.readMaf(header + rows + "RET\tSilent\tSECOND", types), /single-sample/);
-  assert.throws(() => ctx.readMaf(header + rows, []), /No coding/);
-  assert.throws(() => ctx.readMaf("invalid", types), /tab-separated/);
+  assert.equal(ctx.readGeneFile(header + rows, types).symbols.join(), "KIT");
+  assert.throws(() => ctx.readGeneFile(header + rows + "RET\tSilent\tSECOND", types), /single-sample/);
+  assert.throws(() => ctx.readGeneFile(header + rows, []), /No coding/);
+  assert.throws(() => ctx.readGeneFile("invalid", types), /tab-separated/);
+});
+
+test("browser samples give the same coding genes from CSV and TSV", () => {
+  for (const ext of ["csv", "tsv"]) {
+    const text = fs.readFileSync(path.join(__dirname, "../docs/examples/synthetic-genes."+ext), "utf8");
+    const result = ctx.readGeneFile(text, ["Missense_Mutation","In_Frame_Del","Nonsense_Mutation"], ext === "csv");
+    assert.equal(result.symbols.join(), "KIT,PDGFRA");
+    assert.equal(result.codingOnly, true);
+  }
+});
+
+test("quoted CSV handles Excel BOM, CRLF, embedded commas, newlines and double quotes", () => {
+  const text = '\uFEFF"Gene Symbol","Notes","Sample ID"\r\n"Kit","a, ""b""\r\nc","A"\r\n,,\r\nPDGFRA,,A';
+  const result = ctx.readGeneFile(text, [], true);
+  assert.equal(result.symbols.join(), "KIT,PDGFRA");
+  assert.equal(result.codingOnly, false);
+});
+
+test("CSV accepts one symbol per line and semicolon-separated columns", () => {
+  assert.equal(ctx.readGeneFile("Gene\nKIT\nkit\n\nRET", [], true).symbols.join(), "KIT,RET");
+  const text = 'Value;SYMBOL;Variant Classification\n"a;b";KIT;Missense_Mutation\n0;RET;Silent\n';
+  assert.equal(ctx.readGeneFile(text, ["Missense_Mutation"], true).symbols.join(), "KIT");
+});
+
+test("CSV refuses malformed records, ambiguous patient data and missing gene headers", () => {
+  const read = text => ctx.readGeneFile(text, [], true);
+  assert.throws(() => read("Gene,Sample ID\nKIT,A\nKIT,B"), /single-sample/);
+  assert.throws(() => read("patient_id,cancer_type\nA,example"), /gene column/);
+  assert.throws(() => read('Gene,Note\nKIT,"bad'), /Unclosed/);
+  assert.throws(() => read('Gene,Note\nKIT,"bad"more'), /Unexpected/);
+  assert.throws(() => read("Symbol,Note\nKIT"), /column count/);
+  assert.throws(() => read("Gene\n=BAD()"), /No usable/);
 });
 
 test("gene field enforces the search limit and rejects variant strings", () => {
