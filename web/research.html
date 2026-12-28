@@ -1,0 +1,74 @@
+<main id="workspace">
+  <small>Research workspace &nbsp; / &nbsp; Public databases</small>
+  <h1>Explore trials and drug interactions</h1>
+  <p>Use synthetic or public research data only. No patient identifiers. Results cannot establish eligibility or guide treatment.</p>
+  <div class="layout">
+    <aside>
+      <form id="searchForm" autocomplete="off">
+        <fieldset id="inputs">
+          <div class="between"><h2>Search criteria</h2><button id="example" type="button">Example</button></div>
+          <label for="condition">Tumor type</label>
+          <select id="condition" required></select>
+          <label for="genes">Gene symbols <span>· optional</span></label>
+          <input id="genes" placeholder="KIT, PDGFRA" maxlength="260" spellcheck="false">
+          <details id="import">
+            <summary>Import genes from a MAF</summary>
+            <p>Single sample, tab-separated, up to 5 MB. Select coding genes locally, then review the search field.</p>
+            <input type="file" id="maf" accept=".maf,.tsv,.txt" aria-label="Local MAF file">
+            <div id="fileStatus" role="status"></div>
+            <div id="geneChoices"></div>
+          </details>
+          <div class="pair">
+            <div><label for="age">Age in years</label><input id="age" type="number" min="0" max="120" step="1" placeholder="Any"></div>
+            <div><label for="sex">Registry sex</label>
+              <select id="sex"><option value="">Any</option><option value="FEMALE">Female</option><option value="MALE">Male</option></select>
+            </div>
+          </div>
+          <label for="country">Preferred trial country</label>
+          <input id="country" maxlength="60" placeholder="Any country">
+          <label for="prior">Exclude prior drugs</label>
+          <input id="prior" maxlength="300" placeholder="Exact names, comma-separated">
+          <p class="privacy">Search sends tumor type to ClinicalTrials.gov and up to 12 gene symbols to DGIdb. The file stays local. JSON exports include search criteria and local filters.</p>
+          <button class="primary" type="submit">Search public databases →</button>
+        </fieldset>
+      </form>
+      <button id="clear" type="button">Clear search</button>
+    </aside>
+    <section id="panel" aria-label="Research results">
+      <div class="heading between">
+        <h2>Search results</h2>
+        <div class="between"><button id="print" disabled>Print / PDF</button><button id="export" disabled>Export JSON</button></div>
+      </div>
+      <div id="status" role="status"></div>
+      <div id="start">
+        <div class="symbol" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><circle cx="18" cy="18" r="13"/><path d="M28 28l11 11M11 18h14m-7-7v14"/></svg></div>
+        <h2>Start with a tumor type</h2>
+        <p>Search for recruiting and upcoming trials. Add gene symbols to explore drug interactions alongside them.</p>
+        <button id="loadExample">Load a synthetic example</button>
+      </div>
+      <div id="output" hidden>
+        <div id="tools">
+          <div class="modes"><button id="trialsTab" aria-pressed="true">Trials</button><button id="drugsTab" aria-pressed="false">Interactions</button></div>
+          <div class="pair">
+            <input type="search" id="filter" aria-label="Filter results" placeholder="Filter results…">
+            <select id="preset" aria-label="Scoring priority"></select>
+          </div>
+        </div>
+        <p id="sourceNote"></p>
+        <button id="nextPage" hidden>Fetch next 100 trials</button>
+        <p id="pageMessage" role="status"></p>
+        <div id="records"></div>
+        <button id="more">Show more</button>
+      </div>
+      <details class="method">
+        <summary>Sources, scoring and limits</summary>
+        <p>ClinicalTrials.gov returns recruiting or upcoming studies for the condition in batches of 100. Age and sex filters use structured registry fields when present. Missing fields stay in the results. Country affects rank. Gene mentions come from titles and interventions only.</p>
+        <p>DGIdb interactions are gene-level associations across diseases. They do not establish variant sensitivity or benefit. MAF import uses coding classifications only. Exclusions match complete drug names, ignoring case.</p>
+        <p>RareCure assigns trials to tier 3 and DGIdb associations to tier 4. The Python scorer supplies preset scores by phase 3 and country match for trials, or presence of an interaction type for drugs. Ties sort alphabetically. Scores are heuristic and have no clinical interpretation.</p>
+        <p id="weightsNote"></p>
+        <p>Print captures visible results. JSON includes all loaded matches from both sources, regardless of the text filter.</p>
+        <p><a href="https://clinicaltrials.gov/" target="_blank" rel="noreferrer">ClinicalTrials.gov</a> · <a href="https://dgidb.org/" target="_blank" rel="noreferrer">DGIdb</a> · <a href="https://github.com/DanielMartin-Arogyasami/RareCure" target="_blank" rel="noreferrer">Source code</a></p>
+      </details>
+    </section>
+  </div>
+</main>

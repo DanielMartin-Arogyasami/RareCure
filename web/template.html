@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RareCure · Treatment ranking explorer</title>
+<title>RareCure · Research workspace</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#152f3c;--muted:#516879;--line:#dbe5e9;--green:#00786d;--blue:#4862ac}
@@ -62,6 +62,7 @@ footer{display:flex;align-items:start;justify-content:space-between;gap:14px;fle
 @media(max-width:950px){.layout{grid-template-columns:270px 1fr;gap:14px}.columns,.row{grid-template-columns:46px 1fr 62px 1fr 10px;gap:6px;padding:0 14px}}
 @media(max-width:780px){.layout{display:block}aside{margin-bottom:14px}main{padding:20px 0}.heading,aside,.method{padding:16px}}
 @media(max-width:500px){.columns,.row{grid-template-columns:35px 1fr 44px 66px 10px;font-size:13px;gap:5px;padding:0 10px}.columns{font-size:10px}.score{flex-direction:column-reverse;align-items:stretch;gap:3px;text-align:right}.score .track{flex:auto}.kind:before{display:none}.heading{align-items:start;flex-wrap:wrap}.brand{font-size:20px}.tag{font-size:10px}}
+__RESEARCH_CSS__
 </style>
 </head>
 <body>
@@ -72,9 +73,11 @@ footer{display:flex;align-items:start;justify-content:space-between;gap:14px;fle
       <path stroke="#152f3c" d="M12 6h10M15 12h4M12 32h10M15 26h4"/>
     </svg>RareCure
   </div>
-  <span class="tag">Research demo</span>
+  <div class="modes"><button id="liveMode" aria-pressed="true">Live search</button>
+  <button id="demoMode" aria-pressed="false">Offline demo</button></div>
 </nav></header>
-<main>
+__RESEARCH_HTML__
+<main id="demo" hidden>
   <small>Scoring module &nbsp; / &nbsp; Synthetic cases</small>
   <h1>Treatment ranking explorer</h1>
   <p>See how treatment history, location and scoring priorities change the order of fictional drugs and trials.</p>
@@ -159,6 +162,11 @@ el("download").onclick = () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
 render();
+</script>
+<script>
+const config = __RESEARCH_CONFIG__;
+__RESEARCH_JS__
+__WORKSPACE_JS__
 </script>
 </body>
 </html>
