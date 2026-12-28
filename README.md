@@ -164,6 +164,13 @@ The palbociclib peak is consistent with the high prevalence of CDK4 amplificatio
 
 ## 🚀 Quick Start
 
+### Optional AI research reports with your own key
+
+Follow the [OpenAI and Anthropic walkthrough](docs/byok-reports.md) to run
+the private backend, inspect the evidence for a synthetic case or imported
+trial, and authorize one billable report at a time. The static Space
+continues to run without keys. Use only public records and synthetic data.
+
 ### Preview the Hugging Face research workspace
 
 **New to RareCure?** Follow the [illustrated walkthrough](docs/research-workspace-walkthrough.md)

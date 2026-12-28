@@ -1,0 +1,41 @@
+<details id="aiPanel">
+  <summary>AI research report · Bring your own API key</summary>
+  <p>For synthetic profiles and public records only. Review treatment hypotheses, trial criteria and evidence gaps. No prescribing or eligibility decisions.</p>
+  <div class="aiControls">
+    <p id="aiScope"></p>
+    <div id="aiCase" hidden>
+      <label class="consent"><input type="checkbox" id="useCase">Compare registry criteria with a synthetic profile</label>
+      <div id="aiCaseFields" hidden>
+        <div class="pair">
+          <div><label for="caseAge">Age</label><input type="number" min="0" max="120" id="caseAge"></div>
+          <div><label for="caseSex">Registry sex</label><select id="caseSex"><option value="">Any</option><option value="FEMALE">Female</option><option value="MALE">Male</option></select></div>
+        </div>
+        <label for="caseGenes">Gene symbols (optional)</label>
+        <input id="caseGenes" maxlength="260" autocomplete="off" placeholder="KIT, PDGFRA">
+      </div>
+    </div>
+    <p>Preparing the preview sends the criteria below to this server. It retrieves public records from ClinicalTrials.gov, Europe PMC and DGIdb. No AI call yet.</p>
+    <pre id="aiCriteria"></pre>
+    <button id="prepare" type="button">Prepare evidence preview</button>
+  </div>
+  <p id="aiStatus" role="status"></p>
+  <div id="aiPreview" hidden>
+    <div id="aiSources"></div>
+    <div class="aiControls">
+      <details><summary>Review the data sent to the model</summary><pre id="aiPacket"></pre></details>
+      <label for="aiProvider">Your provider</label>
+      <select id="aiProvider">
+        <option value="openai">OpenAI · GPT-4.1 mini</option>
+        <option value="anthropic">Anthropic · Claude Sonnet 4.6</option>
+      </select>
+      <p>Use an API billing account. Only use a server you trust. This server receives your key and forwards it to the selected provider for one request. The app does not save the key. Provider retention policies apply.</p>
+      <label for="aiKey">API key for this request</label>
+      <input id="aiKey" type="password" autocomplete="off" spellcheck="false" maxlength="512">
+      <label class="consent"><input type="checkbox" id="aiConsent">I reviewed the preview, confirm it contains only synthetic or public data, and authorize one billable AI request (up to 3,000 output tokens).</label>
+      <div class="between"><button type="button" id="generate" disabled>Generate report</button>
+        <button type="button" id="discard">Clear key and report</button></div>
+    </div>
+    <div id="aiReport"></div>
+    <button type="button" id="saveReport" hidden>Download AI report · JSON</button>
+  </div>
+</details>
