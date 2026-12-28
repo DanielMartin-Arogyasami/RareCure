@@ -120,9 +120,14 @@ def research_config():
     }
 
 
-def build(dest=DIST):
-    dest.mkdir(parents=True, exist_ok=True)
+def render_page(*, ai=False):
     template = (WEB / "template.html").read_text(encoding="utf-8")
+    if ai:
+        panel = (WEB / "ai.html").read_text(encoding="utf-8")
+        script = (WEB / "ai.js").read_text(encoding="utf-8")
+        template = template.replace("__RESEARCH_CSS__", "__RESEARCH_CSS__\n" + (WEB / "ai.css").read_text(encoding="utf-8"))
+    else:
+        panel = script = ""
     for key, file in [("RESEARCH_HTML", "research.html"), ("RESEARCH_CSS", "research.css"),
                       ("RESEARCH_JS", "research.js"), ("WORKSPACE_JS", "workspace.js")]:
         template = template.replace(f"__{key}__", (WEB / file).read_text(encoding="utf-8"))
@@ -131,9 +136,33 @@ def build(dest=DIST):
     for key, name in [("SAMPLE", "genes"), ("PROFILE", "profile")]:
         example = WEB.parent / "docs" / "examples" / f"synthetic-{name}.csv"
         template = template.replace(f"__{key}_CSV__", quote(example.read_text(encoding="utf-8")))
-    (dest / "index.html").write_text(template, encoding="utf-8")
+    return template.replace("<!--AI_PANEL-->", panel).replace("/*AI_SCRIPT*/", script)
+
+
+def build(dest=DIST):
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / "index.html").write_text(render_page(), encoding="utf-8")
     shutil.copyfile(WEB / "README.md", dest / "README.md")
     shutil.copyfile(WEB.parent / "LICENSE", dest / "LICENSE")
+
+
+def package_ai(dest):
+    """Stage a fresh, allowlisted private Docker Space without uploading anything."""
+    dest.mkdir(parents=True, exist_ok=False)
+    files = [
+        "LICENSE", "docs/examples/synthetic-genes.csv", "docs/examples/synthetic-profile.csv",
+        "web/build.py", "web/template.html", "web/requirements.txt", "web/ai-requirements.txt",
+        "web/ai_server.py", "web/ai.html", "web/ai.css", "web/ai.js",
+        "web/research.html", "web/research.css", "web/research.js", "web/workspace.js",
+        "rarecure/__init__.py", "rarecure/config.py", "rarecure/models.py",
+        "rarecure/llm_client.py", "rarecure/scoring.py", "rarecure/research_report.py",
+    ]
+    for relative in files:
+        path = dest / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(WEB.parent / relative, path)
+    shutil.copyfile(WEB / "ai.Dockerfile", dest / "Dockerfile")
+    shutil.copyfile(WEB / "ai-space.md", dest / "README.md")
 
 
 def deploy(update=False, owner="Arogyasami"):
@@ -161,9 +190,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--owner", default="Arogyasami", help="Expected Hugging Face username")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--package-ai", type=Path, metavar="NEW_FOLDER",
+                      help="Prepare the optional private AI Docker Space without uploading")
     mode.add_argument("--create", action="store_true", help="Create a private RareCure Space")
     mode.add_argument("--update", action="store_true", help="Update an existing private Space")
     args = parser.parse_args()
+    if args.package_ai:
+        package_ai(args.package_ai)
+        print(args.package_ai.resolve())
+        raise SystemExit(0)
     build()
     print(DIST / "index.html")
     if args.create or args.update:

@@ -1,0 +1,13 @@
+#aiPanel{margin:14px 20px;padding:12px 14px;border:1px solid #afd4ce;border-radius:12px;background:#f6fbfa;overflow-wrap:anywhere}
+#aiPanel p,#aiPanel li{font-size:14px;margin:8px 0}
+#aiPanel pre{white-space:pre-wrap;overflow:auto;max-height:240px;padding:10px;background:white;border-radius:8px;font-size:12px}
+#aiPanel details{padding:10px 0}
+#aiPanel button{margin:8px 0;white-space:normal}
+#aiPanel .between{flex-wrap:wrap}
+#aiPanel .consent{display:flex;align-items:flex-start;gap:8px}
+#aiPanel input[type=checkbox]{width:18px;height:18px;flex:none}
+#aiPanel #generate{background:#00695d;color:white}
+#aiStatus{font-weight:600}
+#aiReport article{margin:12px 0;border-top:1px solid var(--line);padding-top:10px}
+#aiReport blockquote{margin:8px;border-left:3px solid var(--green);padding-left:10px}
+@media print{.aiControls,#saveReport{display:none!important}#aiPanel{margin:8px 0}}

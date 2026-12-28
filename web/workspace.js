@@ -7,12 +7,15 @@
   let importSummary = "";
   const tabs = {trials:"Trials", drugs:"Interactions"};
   let result, pending, nextToken, tab = "trials", limit = 10, fileVersion = 0;
+  let invalidateReport = () => {};
+  /*AI_SCRIPT*/
   for (const value of config.conditions) {
     el("condition").add(new Option(value[0].toUpperCase() + value.slice(1), value));
   }
   for (const name of Object.keys(config.scores)) el("preset").add(new Option(name, name));
 
   function switchMode(live) {
+    invalidateReport();
     el("workspace").hidden = !live;
     el("demo").hidden = live;
     el("liveMode").setAttribute("aria-pressed", live);
@@ -26,6 +29,7 @@
     el("status").classList.toggle("error", error);
   }
   function resetResults() {
+    invalidateReport();
     pending?.abort();
     pending = null;
     result = null;
@@ -355,7 +359,12 @@
   function ranked(key) {
     return result[key] && rankRows(result[key], config.scores[el("preset").value]);
   }
+  function matchesFilter(r, term) {
+    return [r.name,r.id,r.status,...(r.interventions || []),...(r.countries || []),
+      ...(r.conditions || []),...(r.links || []).flatMap(l => [l.gene,...l.types])].join(" ").toLowerCase().includes(term);
+  }
   function draw() {
+    invalidateReport();
     if (!result) return;
     if (result.imported) return drawImported();
     el("nextPage").hidden = !nextToken || tab !== "trials";
@@ -367,8 +376,7 @@
       button.setAttribute("aria-pressed", key === tab);
     }
     const term = el("filter").value.trim().toLowerCase();
-    const rows = ranked(tab).filter(r => [r.name,r.id,r.status,...(r.interventions || []),...(r.countries || []),
-      ...(r.conditions || []),...(r.links || []).flatMap(l => [l.gene,...l.types])].join(" ").toLowerCase().includes(term));
+    const rows = ranked(tab).filter(r => matchesFilter(r,term));
     const note = tab === "trials" ?
       "ClinicalTrials.gov · Screened " + result.fetched + " of " + (result.total ?? "unknown") + " records. Verify all criteria in the registry." :
       "DGIdb · Gene associations across diseases. No variant or response inference.";

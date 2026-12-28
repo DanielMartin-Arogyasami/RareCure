@@ -9,6 +9,10 @@ Use this guide to run a fictional case, search two public databases, import a sa
 
 ## Open the workspace
 
+For optional **AI research reports** with your own OpenAI or Anthropic API key,
+use the [private server walkthrough](byok-reports.md). The static app below
+has no API key field.
+
 | Your situation | Where to start |
 | --- | --- |
 | You have access to the private Space | Sign in to [RareCure on Hugging Face](https://huggingface.co/spaces/Arogyasami/RareCure). Once the app loads, [try the offline demo](#try-the-offline-demo). |
