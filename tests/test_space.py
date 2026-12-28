@@ -31,6 +31,7 @@ def test_only_space_files_are_built(tmp_path):
     }
     page = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert 'download="synthetic-genes.csv"' in page and 'accept=".csv,' in page
+    assert 'download="synthetic-profile.csv"' in page and "__PROFILE_CSV__" not in page
     for excluded in ("__DEMO_DATA__", "__RESEARCH_", "__WORKSPACE_", "__SAMPLE_CSV__", "TCGA-", "action_item", "patient_id"):
         assert excluded not in page
     assert "searchTrials(" in page and "searchDrugs(" in page

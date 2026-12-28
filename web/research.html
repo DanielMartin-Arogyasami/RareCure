@@ -7,18 +7,19 @@
       <form id="searchForm" autocomplete="off">
         <fieldset id="inputs">
           <div class="between"><h2>Search criteria</h2><button id="example" type="button">Example</button></div>
+          <details id="import" open>
+            <summary>Import CSV or MAF</summary>
+            <p>Choose a ClinicalTrials.gov export, gene list or synthetic profile (up to 5 MB). Files are read locally.</p>
+            <input type="file" id="maf" accept=".csv,.maf,.tsv,.txt" aria-label="Local CSV, MAF, TSV or TXT file">
+            <p>Sample CSVs · <a download="synthetic-genes.csv" href="data:text/csv;charset=utf-8,__SAMPLE_CSV__">Genes</a> · <a download="synthetic-profile.csv" href="data:text/csv;charset=utf-8,__PROFILE_CSV__">Profile</a></p>
+            <div id="fileStatus" role="status"></div>
+            <div id="geneChoices"></div>
+          </details>
+          <div id="criteria">
           <label for="condition">Tumor type</label>
           <select id="condition" required></select>
           <label for="genes">Gene symbols <span>· optional</span></label>
           <input id="genes" placeholder="KIT, PDGFRA" maxlength="260" spellcheck="false">
-          <details id="import">
-            <summary>Import genes from CSV or MAF</summary>
-            <p>One sample, up to 5 MB. Use a CSV with a Gene or Hugo_Symbol column, or a tab-separated MAF, TSV or TXT file. Choose genes below before searching.</p>
-            <p><a download="synthetic-genes.csv" href="data:text/csv;charset=utf-8,__SAMPLE_CSV__">Download example CSV</a></p>
-            <input type="file" id="maf" accept=".csv,.maf,.tsv,.txt" aria-label="Local CSV, MAF, TSV or TXT file">
-            <div id="fileStatus" role="status"></div>
-            <div id="geneChoices"></div>
-          </details>
           <div class="pair">
             <div><label for="age">Age in years</label><input id="age" type="number" min="0" max="120" step="1" placeholder="Any"></div>
             <div><label for="sex">Registry sex</label>
@@ -31,37 +32,43 @@
           <input id="prior" maxlength="300" placeholder="Exact names, comma-separated">
           <p class="privacy">Search sends tumor type to ClinicalTrials.gov and up to 12 gene symbols to DGIdb. The file stays local. JSON exports include search criteria and local filters.</p>
           <button class="primary" type="submit">Search public databases →</button>
+          </div>
         </fieldset>
       </form>
       <button id="clear" type="button">Clear search</button>
     </aside>
     <section id="panel" aria-label="Research results">
       <div class="heading between">
-        <h2>Search results</h2>
+        <h2 id="panelTitle">Search results</h2>
         <div class="between"><button id="print" disabled>Print / PDF</button><button id="export" disabled>Export JSON</button></div>
       </div>
       <div id="status" role="status"></div>
       <div id="start">
         <div class="symbol" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><circle cx="18" cy="18" r="13"/><path d="M28 28l11 11M11 18h14m-7-7v14"/></svg></div>
-        <h2>Start with a tumor type</h2>
-        <p>Search for recruiting and upcoming trials. Add gene symbols to explore drug interactions alongside them.</p>
+        <h2>Import a file or start a search</h2>
+        <p>Open a ClinicalTrials.gov CSV to review studies locally, or choose a tumor type for a live search.</p>
         <button id="loadExample">Load a synthetic example</button>
       </div>
       <div id="output" hidden>
         <div id="tools">
-          <div class="modes"><button id="trialsTab" aria-pressed="true">Trials</button><button id="drugsTab" aria-pressed="false">Interactions</button></div>
+          <div class="modes" id="liveTabs"><button id="trialsTab" aria-pressed="true">Trials</button><button id="drugsTab" aria-pressed="false">Interactions</button></div>
           <div class="pair">
             <input type="search" id="filter" aria-label="Filter results" placeholder="Filter results…">
             <select id="preset" aria-label="Scoring priority"></select>
+            <select id="trialStatus" aria-label="Filter by imported study status" hidden></select>
           </div>
         </div>
         <p id="sourceNote"></p>
+        <div id="comparison" hidden>
+          <div class="between"><strong id="comparisonTitle">Compare studies</strong><button id="clearComparison">Clear selection</button></div>
+          <div id="comparisonTable" tabindex="0" aria-label="Selected study comparison"></div>
+        </div>
         <button id="nextPage" hidden>Fetch next 100 trials</button>
         <p id="pageMessage" role="status"></p>
         <div id="records"></div>
         <button id="more">Show more</button>
       </div>
-      <details class="method">
+      <details class="method" id="method">
         <summary>Sources, scoring and limits</summary>
         <p>ClinicalTrials.gov returns recruiting or upcoming studies for the condition in batches of 100. Age and sex filters use structured registry fields when present. Missing fields stay in the results. Country affects rank. Gene mentions come from titles and interventions only.</p>
         <p>DGIdb interactions are gene-level associations across diseases. They do not establish variant sensitivity or benefit. Import filters coding rows when Variant_Classification is present. A CSV without this column supplies gene symbols only. Exclusions match complete drug names, ignoring case.</p>

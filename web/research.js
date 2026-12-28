@@ -14,7 +14,7 @@ function geneList(text) {
 }
 
 // Read one logical record at a time. Quoted CSV cells can span physical lines.
-function* geneRows(text, csv) {
+function* delimitedRows(text, csv) {
   text = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   let separator = csv ? null : "\t";
   let row = [], start = 0, quoted = false, closed = false;
@@ -54,19 +54,87 @@ function* geneRows(text, csv) {
   if (quoted) throw Error("Unclosed quoted field in CSV.");
 }
 
-function readGeneFile(text, coding, csv = false) {
-  const rows = geneRows(text, csv);
+function readWorkspaceFile(text, config, csv) {
+  const rows = delimitedRows(text, csv);
   const header = (rows.next().value || []).map(h => h.toLowerCase().replace(/[\s_-]+/g, ""));
+  const index = (...names) => header.findIndex(h => names.includes(h));
+  function* records() {
+    let number = 1;
+    for (const fields of rows) {
+      number++;
+      if (fields.length !== header.length) throw Error("Malformed record " + number + ". Check the column count and separator.");
+      yield fields;
+    }
+  }
+  if (csv && index("nctnumber", "nctid", "nct") >= 0) {
+    return {kind:"trials", trials:readTrialRecords(records(), index)};
+  }
+  if (csv && index("tumortype", "cancertype", "condition") >= 0 &&
+      index("variantclassification") < 0 &&
+      index("age", "ageinyears", "sex", "registrysex", "country", "geography", "genes", "genesymbols", "excludedrugs", "excludepriordrugs") >= 0) {
+    return {kind:"profile", profile:readProfile(records(), index, config.conditions)};
+  }
+  return {kind:"genes", ...readGeneRecords(records(), header, config.coding, csv)};
+}
+
+function readTrialRecords(records, index) {
+  const columns = {
+    id:index("nctnumber","nctid","nct"), name:index("studytitle","brieftitle","title"),
+    status:index("studystatus","overallstatus","status"), type:index("studytype"),
+    sponsor:index("sponsor","leadsponsor"), collaborators:index("collaborators"),
+    phases:index("phases","phase"), conditions:index("conditions","condition"),
+    interventions:index("interventions","intervention"), locations:index("locations"),
+    updated:index("lastupdateposted","lastupdatepostdate")
+  };
+  const trials = [];
+  const ids = new Set();
+  for (const fields of records) {
+    const row = {};
+    for (const [key, position] of Object.entries(columns)) row[key] = fields[position] || "";
+    row.id = row.id.toUpperCase();
+    if (!/^NCT\d{8}$/.test(row.id)) throw Error("Invalid NCT number in record " + (trials.length + 2) + ". Expected NCT followed by eight digits.");
+    if (ids.has(row.id)) throw Error("Duplicate " + row.id + ". Use one row per trial.");
+    ids.add(row.id);
+    // Do not navigate to arbitrary URLs supplied by an imported spreadsheet.
+    row.url = "https://clinicaltrials.gov/study/" + row.id;
+    for (const key of ["conditions","interventions","phases","collaborators","locations"]) {
+      row[key] = row[key].split("|").map(item => item.trim()).filter(Boolean);
+    }
+    trials.push(row);
+  }
+  if (!trials.length) throw Error("No trial records found below the CSV header.");
+  return trials;
+}
+
+function readProfile(records, index, conditions) {
+  const fields = records.next().value;
+  if (!fields || !records.next().done) throw Error("Provide exactly one synthetic profile per CSV.");
+  const get = (...names) => fields[index(...names)] || "";
+  const tumor = get("tumortype","cancertype","condition").toLowerCase().replace(/_/g," ");
+  const condition = conditions.find(c => c === (tumor === "gist" ? "gastrointestinal stromal tumor" : tumor));
+  if (!condition) throw Error("Use a tumor type from the search menu.");
+  const age = get("age","ageinyears");
+  if (age && (!/^\d{1,3}$/.test(age) || Number(age) > 120)) throw Error("Age must be a whole number from 0 to 120.");
+  const sex = get("sex","registrysex").toUpperCase();
+  if (!["","ANY","ALL","F","M","FEMALE","MALE"].includes(sex)) throw Error("Use Female, Male or Any for registry sex.");
+  const country = get("country","geography");
+  const prior = get("excludepriordrugs","excludedrugs","priordrugs").replaceAll("|",",");
+  if (country.length > 60 || prior.length > 300) throw Error("Country or prior-drug list exceeds the form limits.");
+  const genes = geneList(get("genes","genesymbols","gene","genesymbol","hugosymbol","symbol","hgncsymbol").replaceAll("|",","));
+  return {condition, age, sex:({M:"MALE", F:"FEMALE", ANY:"", ALL:""})[sex] ?? sex,
+    country, prior, genes:genes.join(", ")};
+}
+
+function readGeneRecords(rows, header, coding, csv) {
   const gene = header.findIndex(h => ["hugosymbol", "genesymbol", "gene", "symbol", "hgncsymbol"].includes(h));
   const variant = header.indexOf("variantclassification");
   const samples = header.flatMap((h,i) =>
     ["tumorsamplebarcode", "sampleid", "patientid", "sample"].includes(h) ? [i] : []);
-  if (csv && gene < 0) throw Error("CSV needs a gene column such as Hugo_Symbol, Gene, Gene Symbol or Symbol.");
+  if (csv && gene < 0) throw Error("Use NCT Number for trials, a gene column such as Hugo_Symbol or Gene, or Tumor Type and Age for a profile.");
   if (!csv && (gene < 0 || variant < 0)) throw Error("Expected tab-separated Hugo_Symbol and Variant_Classification columns.");
   const genes = new Set();
   let firstSample;
   for (const fields of rows) {
-    if (fields.length !== header.length) throw Error("Malformed row. Check the column count and separator.");
     firstSample ??= samples.map(i => fields[i]);
     if (samples.some((i,j) => fields[i] !== firstSample[j])) {
       throw Error("Use a single-sample file. Multiple sample identifiers detected.");

@@ -182,8 +182,12 @@ Open `web/dist/index.html` in your browser. Select **Example** and then
 ClinicalTrials.gov and up to 12 selected gene symbols to DGIdb. Only use
 synthetic or public research data. The offline demo remains available.
 
-The optional local importer reads single-sample CSV, MAF, TSV and TXT files up to
-5 MB. Try the [example CSV](docs/examples/synthetic-genes.csv) or supply a
+Use **Import CSV or MAF** for local files up to 5 MB. Open a ClinicalTrials.gov
+CSV with an NCT Number column to filter studies, compare up to three records
+and export a report. Import a [synthetic profile](docs/examples/synthetic-profile.csv)
+to fill the search form for review. Neither import starts a live search.
+
+For single-sample gene data, try the [example CSV](docs/examples/synthetic-genes.csv) or supply a
 `Gene` column with one symbol per row. Tab-separated files also require
 `Variant_Classification`. Review and select up to 12 symbols before searching.
 The file stays local. Age and registry sex screen trials
